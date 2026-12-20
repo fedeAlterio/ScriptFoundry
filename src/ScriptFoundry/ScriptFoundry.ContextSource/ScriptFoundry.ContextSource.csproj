@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <PackageId>ScriptFoundry.ContextSource</PackageId>
+    <Version>0.5.0</Version>
+    <Authors>Federico Alterio</Authors>
+    <Description>Writes the C# source of a ScriptFoundry script context from a description of its variables, host nodes and functions.</Description>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <RepositoryUrl>https://github.com/fedeAlterio/ScriptFoundry</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+  </PropertyGroup>
+
+</Project>

@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="ScriptFoundry.Playground.Console/ScriptFoundry.Playground.Console.csproj" />
+  <Project Path="ScriptFoundry.Tests/ScriptFoundry.Tests.csproj" />
+  <Project Path="ScriptFoundry/ScriptFoundry.csproj" />
+  <Project Path="ScriptFoundry.ContextSource/ScriptFoundry.ContextSource.csproj" />
+  <Project Path="ScriptFoundry.Worker/ScriptFoundry.Worker.csproj" />
+</Solution>
