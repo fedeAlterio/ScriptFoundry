@@ -313,16 +313,24 @@ internal sealed partial class ScriptSemanticAnalyzer
             return BuildLocalFunctionCall(invocation, symbol);
         }
 
-        var target = BuildMethodReceiver(invocation, symbol);
         var operation = _model.GetOperation(invocation) as IInvocationOperation ?? throw ScriptFoundryException.UnresolvedMethod();
-        var arguments = BuildArgumentsInParameterOrder(operation.Arguments.Where(argument => !IsTheReceiverOfAnExtensionMethodCall(argument, symbol)));
+        if (symbol.MethodKind == MethodKind.ReducedExtension)
+        {
+            return BuildExtensionMethodCallAsAStaticCall(operation);
+        }
+
+        var target = BuildMethodReceiver(invocation, symbol);
+        var arguments = BuildArgumentsInParameterOrder(operation.Arguments);
 
         return new MethodCallNode(target, _resolver.ResolveMethod(symbol), arguments, _resolver.ResolveAllowedType(symbol.ReturnType, _types));
     }
 
-    private static bool IsTheReceiverOfAnExtensionMethodCall(IArgumentOperation argument, IMethodSymbol symbol)
+    private MethodCallNode BuildExtensionMethodCallAsAStaticCall(IInvocationOperation operation)
     {
-        return symbol.MethodKind == MethodKind.ReducedExtension && argument.Parameter is { Ordinal: 0 };
+        var staticMethod = operation.TargetMethod.TheStaticMethodOfAnExtensionCall();
+        var argumentsWithTheReceiverFirst = BuildArgumentsInParameterOrder(operation.Arguments);
+
+        return new MethodCallNode(null, _resolver.ResolveMethod(staticMethod), argumentsWithTheReceiverFirst, _resolver.ResolveAllowedType(staticMethod.ReturnType, _types));
     }
 
     private LocalFunctionCallNode BuildLocalFunctionCall(InvocationExpressionSyntax invocation, IMethodSymbol symbol)

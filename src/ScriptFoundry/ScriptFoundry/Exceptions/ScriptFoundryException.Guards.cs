@@ -63,6 +63,7 @@ public partial class ScriptFoundryException
         ThrowIfNull(configuration.Properties);
         ThrowIfNull(configuration.Options);
         ThrowIfNull(configuration.Dependencies);
+        ThrowIfNull(configuration.ExtensionMethodClasses);
         ThrowIfOptionsAreInvalid(configuration.Options);
     }
 

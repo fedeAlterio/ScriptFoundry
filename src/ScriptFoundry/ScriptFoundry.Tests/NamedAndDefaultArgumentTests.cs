@@ -139,11 +139,13 @@ public sealed class NamedAndDefaultArgumentTests
     }
 
     [Fact]
-    public void ExtensionMethodCallsOnAnExpressionAreRejectedAsUnsupportedInsteadOfFailingTheAnalysis()
+    public void ExtensionMethodCallsOnAnExpressionAcceptNamedAndOmittedArguments()
     {
-        var exception = Assert.Throws<ScriptCompilationException>(() => CreateCompiler().Analyze<Func<double, double>>("return (value + 1).Scaled(factor: 5);", "value"));
+        using var named = CreateCompiler().Compile<Func<double, double>>("return (value + 1).Scaled(factor: 5);", "value");
+        using var omitted = CreateCompiler().Compile<Func<double, double>>("return (value + 1).Scaled();", "value");
 
-        Assert.Contains("Scaled", exception.Message);
+        Assert.Equal(10, named.Function(1));
+        Assert.Equal(4, omitted.Function(1));
     }
 
     private static SafeCompiler CreateCompiler()

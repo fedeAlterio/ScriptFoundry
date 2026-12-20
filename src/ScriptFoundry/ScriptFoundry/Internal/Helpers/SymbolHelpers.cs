@@ -56,6 +56,11 @@ internal static class SymbolHelpers
         return symbol.ReducedFrom == null && isSupportedKind && !hasUnsupportedParameters;
     }
 
+    public static IMethodSymbol TheStaticMethodOfAnExtensionCall(this IMethodSymbol method)
+    {
+        return method.ReducedFrom == null ? method : method.GetConstructedReducedFrom()!;
+    }
+
     public static bool MatchesSignature(this MethodInfo method, IMethodSymbol symbol, Type returnType, Type[] parameters)
     {
         var hasMatchingSignature = method.ReturnType == returnType && method.GetParameters().Select(parameter => parameter.ParameterType).SequenceEqual(parameters);

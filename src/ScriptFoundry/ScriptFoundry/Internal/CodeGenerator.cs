@@ -36,9 +36,9 @@ internal sealed partial class CodeGenerator
             return GenerateStatement(program, 0);
         }
 
-        if (program.ContainsLoopsOrLocalFunctions())
+        if (program.CountsSteps())
         {
-            return GenerateBodyInTheStepBudgetOfItsRun(program, returnType, isAsync, 0);
+            return GenerateBodyInTheStepBudgetOfItsRun(program, returnType, isAsync, 0, countsAStepOnEntry: false);
         }
 
         return GenerateStatement(program, 0);
@@ -209,14 +209,15 @@ internal sealed partial class CodeGenerator
         return LimitGuardTypeName + "." + nameof(ScriptExecutionLimitExceededException.ThrowIfStepLimitIsExceeded) + "(++" + _stepCounter + ", " + limit + "L);\n";
     }
 
-    private string GenerateBodyInTheStepBudgetOfItsRun(BlockNode body, Type returnType, bool isAsync, int depth)
+    private string GenerateBodyInTheStepBudgetOfItsRun(BlockNode body, Type returnType, bool isAsync, int depth, bool countsAStepOnEntry)
     {
         var enclosing = (_stepCounter, _stepCounterIsABudget);
         var budget = CompilerConfiguration.ExecutedStepsVariable + "Budget" + (++_stepBudgets).ToString(CultureInfo.InvariantCulture);
         _stepCounter = budget;
         _stepCounterIsABudget = true;
         DeepestStepBudgetNesting = Math.Max(DeepestStepBudgetNesting, ++_stepBudgetNesting);
-        var generatedBody = GenerateStatement(body, depth);
+        var statements = GenerateStatement(body, depth);
+        var generatedBody = countsAStepOnEntry ? "{\n" + ExecutedStepCheck() + statements + "\n}" : statements;
         _stepBudgetNesting--;
         (_stepCounter, _stepCounterIsABudget) = enclosing;
 
@@ -381,9 +382,9 @@ internal sealed partial class CodeGenerator
 
     private string GenerateCallbackBody(LambdaNode lambda, Type returnType, int depth)
     {
-        if (_origin == ScriptCodeOrigin.Caller && lambda.CountsStepsInItsOwnBudget())
+        if (_origin == ScriptCodeOrigin.Caller)
         {
-            return GenerateBodyInTheStepBudgetOfItsRun(lambda.Body, returnType, lambda.IsAsync, depth);
+            return GenerateBodyInTheStepBudgetOfItsRun(lambda.Body, returnType, lambda.IsAsync, depth, countsAStepOnEntry: true);
         }
 
         return GenerateStatement(lambda.Body, depth);

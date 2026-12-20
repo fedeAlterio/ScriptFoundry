@@ -15,4 +15,6 @@ public sealed record SafeCompilerConfiguration
     public IReadOnlyDictionary<string, Type> TypeAliases { get; init; } = new Dictionary<string, Type>();
 
     public IEnumerable<Assembly> Dependencies { get; init; } = [];
+
+    public IReadOnlyList<Type> ExtensionMethodClasses { get; init; } = [];
 }

@@ -7,6 +7,7 @@ public sealed class SafeCompilerConfigurationBuilder
     private readonly List<Action<SafeCompilerConfiguration>> _registrations = new();
     private readonly Dictionary<string, Type> _typeAliases = new(StringComparer.Ordinal);
     private readonly List<Assembly> _dependencies = new();
+    private readonly List<Type> _extensionMethodClasses = new();
     private ITypeRegistry? _types;
     private IMethodRegistry? _methods;
     private IPropertyRegistry? _properties;
@@ -21,6 +22,29 @@ public sealed class SafeCompilerConfigurationBuilder
     {
         ScriptFoundryException.ThrowIfTypeRegistrationIsInvalid(type, access);
         _registrations.Add(configuration => configuration.Types.Register(type, access));
+        var exposesExtensionMethods = access == TypeAccess.PublicMembers && type.DeclaresExtensionMethods();
+        if (exposesExtensionMethods)
+        {
+            _extensionMethodClasses.Add(type);
+        }
+
+        return this;
+    }
+
+    public SafeCompilerConfigurationBuilder AllowExtensionMethods(Type extensionClass, params string[] methodNames)
+    {
+        ScriptFoundryException.ThrowIfExtensionClassIsInvalid(extensionClass);
+        ScriptFoundryException.ThrowIfNull(methodNames);
+        var methods = extensionClass.ExtensionMethodsNamed(methodNames);
+        ScriptFoundryException.ThrowIfNoExtensionMethodIsNamed(extensionClass, methodNames, methods);
+
+        AllowType(extensionClass);
+        foreach (var method in methods)
+        {
+            AllowMethod(method);
+        }
+
+        _extensionMethodClasses.Add(extensionClass);
 
         return this;
     }
@@ -120,7 +144,8 @@ public sealed class SafeCompilerConfigurationBuilder
             Properties = _properties ?? defaults.Properties,
             Options = _options,
             TypeAliases = new Dictionary<string, Type>(_typeAliases, StringComparer.Ordinal),
-            Dependencies = Array.AsReadOnly(_dependencies.Distinct().ToArray())
+            Dependencies = Array.AsReadOnly(_dependencies.Distinct().ToArray()),
+            ExtensionMethodClasses = Array.AsReadOnly(_extensionMethodClasses.Distinct().ToArray())
         };
         ScriptFoundryException.ThrowIfConfigurationIsInvalid(configuration);
 

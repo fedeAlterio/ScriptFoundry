@@ -22,8 +22,12 @@ public sealed partial class SafeCompiler : ISafeCompiler
         _methods = configuration.Methods;
         _properties = configuration.Properties;
         _options = configuration.Options;
-        _typeAliasesSource = configuration.TypeAliases.BuildTypeAliasSource();
-        _dependencies = configuration.Dependencies.Concat(configuration.TypeAliases.Values.Select(type => type.Assembly)).Distinct().ToArray();
+        _typeAliasesSource = configuration.TypeAliases.BuildTypeAliasSource() + configuration.ExtensionMethodClasses.BuildExtensionImportSource();
+        _dependencies = configuration.Dependencies
+            .Concat(configuration.TypeAliases.Values.Select(type => type.Assembly))
+            .Concat(configuration.ExtensionMethodClasses.Select(type => type.Assembly))
+            .Distinct()
+            .ToArray();
         _cache = new CompilationImageCache(_options.CacheCapacity);
     }
 

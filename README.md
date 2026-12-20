@@ -34,6 +34,7 @@ var compiler = new SafeCompiler(configuration);
 | `AllowType<T>()` / `AllowType(Type)` | Authorize a type without exposing its members (`TypeOnly`). |
 | `AllowType<T>(TypeAccess.PublicMembers)` | Expose supported public methods, constructors, operators, and property accessors, including compatible inherited members. |
 | `AllowMethod(MethodInfo)` | Authorize one exact method or operator overload. |
+| `AllowExtensionMethods(Type, params string[])` | Authorize the extension methods of a static class, all of them or only the named ones, and let scripts call them with the dot syntax. |
 | `AllowProperty(PropertyInfo, allowRead, allowWrite)` | Authorize reading and writing independently; compound assignments and increments require both. |
 | `WithTypeRegistry` / `WithMethodRegistry` / `WithPropertyRegistry` | Supply custom authorization registries. |
 | `WithOptions` | Set compiler options directly or update them with a function. |
@@ -285,9 +286,30 @@ Supports `switch` statements (without `goto case`), switch expressions, and `is`
 
 Supports local functions, including recursive and mutually recursive ones, with block or expression bodies and the `static` modifier. They may be `async` when they return `Task`, `Task<T>`, `ValueTask`, or `ValueTask<T>`. Generic local functions, attributes, and `ref`, `params`, or optional parameters are rejected, and a local function cannot be converted to a delegate.
 
-Loop iterations and local function calls share one step budget per run (`MaxLoopIterationsAndLocalFunctionCalls`), and local function calls are limited in depth (`MaxLocalFunctionCallDepth`). Exceeding either throws `ScriptExecutionLimitExceededException`. Scripts without loops or local functions carry no counting code.
+Loop iterations, local function calls, and lambda calls share one step budget per run (`MaxLoopIterationsAndLocalFunctionCalls`), and local function calls are limited in depth (`MaxLocalFunctionCallDepth`). Exceeding either throws `ScriptExecutionLimitExceededException`. Scripts without loops, local functions, or lambdas carry no counting code.
 
 Lambdas, including `async` lambdas, are supported only as arguments to authorized methods (callbacks); storing a lambda in a local and invoking it is rejected. A host method can mark a delegate parameter with `[ScriptCallbackRestriction]`: `CapturesOnlyScriptParametersAndContext` rejects callbacks that use locals declared outside them, and `ForbidsAwaitAndWrites` rejects callbacks that await or assign outside their own locals.
+
+Extension methods are supported for static classes authorized with `AllowExtensionMethods` or with `AllowType(type, TypeAccess.PublicMembers)`. The script writes `price.WithVat(0.22)`; the compiler checks and emits the call exactly as the static call `PriceExtensions.WithVat(price, 0.22)`, so an extension method needs the same authorization as any static method. Only the authorized classes are imported (`using static`), so extension methods of other classes are not in scope. When two authorized classes declare the same extension method, the call is ambiguous and is rejected (`CS0121`).
+
+```csharp
+var configuration = new SafeCompilerConfigurationBuilder()
+    .AllowExtensionMethods(typeof(Enumerable), nameof(Enumerable.Where), nameof(Enumerable.Select), nameof(Enumerable.Sum))
+    .AllowType<IEnumerable<double>>()
+    .AllowType<IReadOnlyList<double>>()
+    .AllowType<Func<double, bool>>()
+    .AllowType<Func<double, double>>()
+    .Build();
+
+using var script = new SafeCompiler(configuration).Compile<Func<IReadOnlyList<double>, double>>("""
+    return prices
+        .Where(price => price > 10)
+        .Select(price => price * 2)
+        .Sum();
+    """, "prices");
+```
+
+Loops inside host methods, such as the iteration of a LINQ operator, run outside the script and do not count steps by themselves. Every call to a script lambda counts one step, so an operator that calls a script callback per element stops at the step limit. Operators that iterate without a callback (`Count()`, `Sum()`) do not count steps: do not authorize generators such as `Enumerable.Range` or `Enumerable.Repeat`, so sequences only come from the host, and use process isolation with a timeout for untrusted scripts.
 
 Collection expressions (`[a, b, c]`, without spreads) are supported when their target type is `IEnumerable<T>`, `IReadOnlyCollection<T>`, or `IReadOnlyList<T>` and that type is allowed.
 
@@ -295,7 +317,7 @@ String interpolation is supported without alignment or format clauses and is com
 
 Authorized closed generic methods are supported. Named arguments must follow parameter order.
 
-Rejects `foreach`, `goto`, `lock`, cross-script calls, arrays, delegate invocation, fields other than constants, reflection, `GetType`, `typeof`, `dynamic`, `unsafe`, directives, and unsupported syntax. Reduced extension method calls and `params`/by-reference arguments are excluded.
+Rejects `foreach`, `goto`, `lock`, cross-script calls, arrays, delegate invocation, fields other than constants, reflection, `GetType`, `typeof`, `dynamic`, `unsafe`, directives, and unsupported syntax. `params` and by-reference arguments are excluded.
 
 Primitive scalar types, `void`, `Task`, and `CancellationToken` are preauthorized; their members still require permission. `Task<T>` and `Nullable<T>` require allowed arguments; other closed generic types require explicit registration too.
 
