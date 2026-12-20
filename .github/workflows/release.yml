@@ -1,8 +1,8 @@
 name: Release to NuGet
 
 on:
-  push:
-    branches: ["main"]
+  release:
+    types: [published]
 
 permissions:
   contents: write
@@ -18,29 +18,21 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-          fetch-tags: true
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
         with:
           global-json-file: global.json
-      - name: Choose the next package version
+      - name: Read the package version from the release tag
         shell: bash
+        env:
+          TAG_NAME: ${{ github.event.release.tag_name }}
         run: |
-          base=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' src/ScriptFoundry/ScriptFoundry/ScriptFoundry.csproj)
-          if [[ ! "$base" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
-            echo "The <Version> in ScriptFoundry.csproj must be MAJOR.MINOR.PATCH, found '$base'" >&2
+          version="${TAG_NAME#v}"
+          if [[ ! "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "The release tag must be vMAJOR.MINOR.PATCH (optionally with a -prerelease suffix), found '$TAG_NAME'" >&2
             exit 1
           fi
-          major="${BASH_REMATCH[1]}"
-          minor="${BASH_REMATCH[2]}"
-          patch="${BASH_REMATCH[3]}"
-          latest=$(git tag --list "v$major.$minor.*" | sed -n "s/^v$major\.$minor\.\([0-9]\+\)$/\1/p" | sort -n | tail -n 1)
-          if [[ -n "$latest" && "$latest" -ge "$patch" ]]; then
-            patch=$((latest + 1))
-          fi
-          echo "PACKAGE_VERSION=$major.$minor.$patch" >> "$GITHUB_ENV"
+          echo "PACKAGE_VERSION=$version" >> "$GITHUB_ENV"
       - name: Restore dependencies
         run: dotnet restore src/ScriptFoundry/ScriptFoundry.slnx
       - name: Build
@@ -51,17 +43,12 @@ jobs:
         run: dotnet pack src/ScriptFoundry/ScriptFoundry/ScriptFoundry.csproj -c Release --no-build --output artifacts -p:PackageVersion="$PACKAGE_VERSION"
       - name: Pack ScriptFoundry.ContextSource
         run: dotnet pack src/ScriptFoundry/ScriptFoundry.ContextSource/ScriptFoundry.ContextSource.csproj -c Release --no-build --output artifacts -p:PackageVersion="$PACKAGE_VERSION"
-      - name: Upload NuGet package
-        uses: actions/upload-artifact@v4
-        with:
-          name: ScriptFoundry-${{ env.PACKAGE_VERSION }}
-          path: artifacts/*.nupkg
-          if-no-files-found: error
       - name: Push to NuGet
         env:
           NUGET_API_KEY: ${{ secrets.nuget_api_key }}
-        run: dotnet nuget push "artifacts/*.nupkg" --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json --skip-duplicate
-      - name: Tag and create the GitHub release
+        run: dotnet nuget push "artifacts/*.nupkg" --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json
+      - name: Attach the packages to the release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "v$PACKAGE_VERSION" artifacts/*.nupkg --target "$GITHUB_SHA" --title "v$PACKAGE_VERSION" --generate-notes
+          TAG_NAME: ${{ github.event.release.tag_name }}
+        run: gh release upload "$TAG_NAME" artifacts/*.nupkg --clobber
