@@ -279,7 +279,7 @@ The `ScriptFoundry.ContextSource` package (netstandard2.0) contains only the cod
 
 Supports local variables, blocks, assignments, arithmetic and logical expressions, comparisons, bitwise operations, shifts, increments/decrements, `if`/`else`, ternaries, `??`, `default`, standard casts, authorized member calls, indexers and construction, `return`, and `await`.
 
-Supports `while` and `for` loops with `break` and `continue`. A `for` loop may declare at most one variable and takes no expression initializers.
+Supports `while`, `do`/`while`, and `for` loops with `break` and `continue`. A `for` loop may declare at most one variable and takes no expression initializers.
 
 Supports `switch` statements (without `goto case`), switch expressions, and `is`, with constant, relational, type, declaration, `var`, discard, `not`/`and`/`or`, and property patterns (including `A.B:` member paths). Matched types must be allowed and property patterns read only properties the script may read. Positional, list, and slice patterns, and designations on property patterns, are rejected.
 
@@ -295,7 +295,7 @@ String interpolation is supported without alignment or format clauses and is com
 
 Authorized closed generic methods are supported. Named arguments must follow parameter order.
 
-Rejects `do`/`while`, `foreach`, `goto`, `lock`, cross-script calls, arrays, delegate invocation, fields other than constants, reflection, `GetType`, `typeof`, `dynamic`, `unsafe`, directives, and unsupported syntax. Reduced extension method calls and `params`/by-reference arguments are excluded.
+Rejects `foreach`, `goto`, `lock`, cross-script calls, arrays, delegate invocation, fields other than constants, reflection, `GetType`, `typeof`, `dynamic`, `unsafe`, directives, and unsupported syntax. Reduced extension method calls and `params`/by-reference arguments are excluded.
 
 Primitive scalar types, `void`, `Task`, and `CancellationToken` are preauthorized; their members still require permission. `Task<T>` and `Nullable<T>` require allowed arguments; other closed generic types require explicit registration too.
 

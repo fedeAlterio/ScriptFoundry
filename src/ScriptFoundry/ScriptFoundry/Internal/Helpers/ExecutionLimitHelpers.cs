@@ -42,6 +42,6 @@ internal static class ExecutionLimitHelpers
 
     private static bool IsALoopOrALocalFunction(object node)
     {
-        return node is WhileNode or ForNode or LocalFunctionDeclarationNode;
+        return node is WhileNode or DoWhileNode or ForNode or LocalFunctionDeclarationNode;
     }
 }

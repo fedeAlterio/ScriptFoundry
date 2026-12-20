@@ -54,6 +54,7 @@ internal sealed partial class ScriptSemanticAnalyzer
             ExpressionStatementSyntax expression => new ExpressionStatementNode(BuildExpression(expression.Expression)),
             LocalFunctionStatementSyntax function => BuildLocalFunction(function),
             WhileStatementSyntax loop => new WhileNode(BuildExpression(loop.Condition), BuildStatement(loop.Statement)),
+            DoStatementSyntax loop => new DoWhileNode(BuildStatement(loop.Statement), BuildExpression(loop.Condition)),
             ForStatementSyntax loop => BuildForLoop(loop),
             BreakStatementSyntax => new BreakNode(),
             ContinueStatementSyntax => new ContinueNode(),

@@ -23,6 +23,8 @@ public sealed record LocalFunctionDeclarationNode(string Name, IReadOnlyList<Scr
 
 public sealed record WhileNode(ExpressionNode Condition, StatementNode Body) : StatementNode;
 
+public sealed record DoWhileNode(StatementNode Body, ExpressionNode Condition) : StatementNode;
+
 public sealed record ForNode(VariableDeclarationNode? Initializer, ExpressionNode? Condition, IReadOnlyList<StatementNode> Iterators, StatementNode Body) : StatementNode;
 
 public sealed record BreakNode : StatementNode;
@@ -152,6 +154,10 @@ public static class ScriptAst
             case WhileNode loop:
                 pending.Push(loop.Body);
                 pending.Push(loop.Condition);
+                break;
+            case DoWhileNode loop:
+                pending.Push(loop.Condition);
+                pending.Push(loop.Body);
                 break;
             case ForNode loop:
                 pending.Push(loop.Body);

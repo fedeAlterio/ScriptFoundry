@@ -60,7 +60,7 @@ internal sealed class OperationValidator
             case IDefaultValueOperation:
             case ICoalesceOperation coalesce when !coalesce.ValueConversion.IsUserDefined:
             case IForLoopOperation:
-            case IWhileLoopOperation { ConditionIsTop: true, ConditionIsUntil: false }:
+            case IWhileLoopOperation { ConditionIsUntil: false }:
             case IBranchOperation { BranchKind: BranchKind.Break or BranchKind.Continue }:
             case ISwitchOperation or ISwitchCaseOperation or IDefaultCaseClauseOperation or ISingleValueCaseClauseOperation or IPatternCaseClauseOperation:
             case ISwitchExpressionOperation or ISwitchExpressionArmOperation or IIsPatternOperation or IPropertySubpatternOperation:

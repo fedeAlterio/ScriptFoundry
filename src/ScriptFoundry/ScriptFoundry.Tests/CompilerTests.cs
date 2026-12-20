@@ -200,7 +200,7 @@ public sealed class CompilerTests
     [InlineData("dynamic item = service; return item.Calculate(1);")]
     [InlineData("lock(service) { return 0; }")]
     [InlineData("goto done; done: return 0;")]
-    [InlineData("do { } while (true); return 0;")]
+    [InlineData("foreach (var item in new System.Collections.Generic.List<int>()) { } return 0;")]
     [InlineData("var callback = () => 1; return callback();")]
     [InlineData("return typeof(int).GetHashCode();")]
     [InlineData("return $\"{service}\".Length;")]

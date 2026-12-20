@@ -67,6 +67,7 @@ internal sealed partial class CodeGenerator
             ExpressionStatementNode expression => GenerateExpressionStatement(expression, depth),
             LocalFunctionDeclarationNode function => GenerateLocalFunction(function, depth),
             WhileNode loop => GenerateWhileLoop(loop, depth),
+            DoWhileNode loop => GenerateDoWhileLoop(loop, depth),
             ForNode loop => GenerateForLoop(loop, depth),
             BreakNode => "break;",
             ContinueNode => "continue;",
@@ -138,6 +139,14 @@ internal sealed partial class CodeGenerator
         var body = GenerateStatement(loop.Body, depth + 1);
 
         return "while (" + condition + ") {\n" + ExecutedStepCheck() + body + "\n}";
+    }
+
+    private string GenerateDoWhileLoop(DoWhileNode loop, int depth)
+    {
+        var body = GenerateStatement(loop.Body, depth + 1);
+        var condition = GenerateExpression(loop.Condition, depth + 1);
+
+        return "do {\n" + ExecutedStepCheck() + body + "\n} while (" + condition + ");";
     }
 
     private string GenerateForLoop(ForNode loop, int depth)

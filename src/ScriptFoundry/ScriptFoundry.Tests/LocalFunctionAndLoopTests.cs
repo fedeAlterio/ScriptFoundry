@@ -69,6 +69,64 @@ public sealed class LocalFunctionAndLoopTests
         Assert.Equal(9, script.Function(5));
     }
 
+    [Theory]
+    [InlineData(0, 1)]
+    [InlineData(5, 5)]
+    public void DoWhileLoopsRunTheirBodyBeforeCheckingTheCondition(int input, int expected)
+    {
+        using var script = new SafeCompiler().Compile<Func<int, int>>("""
+            var count = 0;
+            do
+            {
+                count++;
+            }
+            while (count < x);
+
+            return count;
+            """, "x");
+
+        Assert.Equal(expected, script.Function(input));
+    }
+
+    [Fact]
+    public void DoWhileLoopsSupportBreakAndContinue()
+    {
+        using var script = new SafeCompiler().Compile<Func<int, int>>("""
+            var total = 0;
+            var i = 0;
+            do
+            {
+                i++;
+                if (i % 2 == 0)
+                {
+                    continue;
+                }
+
+                if (i > x)
+                {
+                    break;
+                }
+
+                total += i;
+            }
+            while (i < 100);
+
+            return total;
+            """, "x");
+
+        Assert.Equal(9, script.Function(5));
+    }
+
+    [Fact]
+    public void AnalysisExposesDoWhileLoops()
+    {
+        var analysis = new SafeCompiler().Analyze<Func<int, int>>("var i = 0; do { i++; } while (i < x); return i;", "x");
+        var loop = Assert.Single(ScriptAst.NodesInSourceOrder(analysis.Ast).OfType<DoWhileNode>());
+
+        Assert.IsType<BinaryNode>(loop.Condition);
+        Assert.IsType<BlockNode>(loop.Body);
+    }
+
     [Fact]
     public void RecursiveLocalFunctionsRunWithinTheCallDepthLimit()
     {
@@ -106,6 +164,8 @@ public sealed class LocalFunctionAndLoopTests
     [Theory]
     [InlineData("while (true) { } return 0;")]
     [InlineData("for (;;) { } return 0;")]
+    [InlineData("do { } while (true); return 0;")]
+    [InlineData("var i = 0; do { if (i >= 0) { continue; } } while (true); return i;")]
     [InlineData("var i = 0; while (i >= 0) { i = i * 1; } return i;")]
     [InlineData("void Spin() { while (true) { } } Spin(); return 0;")]
     public void EndlessLoopsStopAtTheStepLimit(string source)
