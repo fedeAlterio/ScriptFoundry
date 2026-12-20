@@ -1,6 +1,16 @@
 # ScriptFoundry
 
+[![NuGet](https://img.shields.io/nuget/v/ScriptFoundry.svg)](https://www.nuget.org/packages/ScriptFoundry)
+
 Compile a restricted subset of C# into typed `System.Func` delegates using Roslyn. Scripts execute compiled IL, with explicit authorization of types and members. Requires .NET 10.
+
+## Installation
+
+```
+dotnet add package ScriptFoundry
+```
+
+[ScriptFoundry](https://www.nuget.org/packages/ScriptFoundry) is the compiler. [ScriptFoundry.ContextSource](https://www.nuget.org/packages/ScriptFoundry.ContextSource) is an optional netstandard2.0 package that generates context sources elsewhere (see below).
 
 ## Quick start
 
