@@ -5,7 +5,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <PackageId>ScriptFoundry</PackageId>
-    <Version>0.5.0</Version>
+    <Version>0.6.0</Version>
     <Authors>Federico Alterio</Authors>
     <Description>Compile a restricted subset of C# into delegates with explicit type and member authorization.</Description>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
